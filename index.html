@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="근무표" />
+  <meta name="theme-color" content="#080c17" />
+  <title>KAERI 근무표 & 급여</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b1120'/%3E%3Crect x='26' y='34' width='128' height='118' rx='22' fill='%231e293b' stroke='%236366f1' stroke-width='6'/%3E%3Crect x='26' y='34' width='128' height='36' rx='18' fill='%236366f1'/%3E%3Ctext x='90' y='124' font-family='-apple-system,sans-serif' font-size='44' font-weight='800' fill='%23ffffff' text-anchor='middle'%3E4조%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-main: #070b14;
+      --bg-card: #111827;
+      --bg-card-2: #161f33;
+      --bg-input: #050811;
+      --border: #1e293b;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input, select, textarea {
+      font-size: 16px !important;
+      font-family: inherit;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-main);
+      position: relative;
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .main-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+
+    /* Status Pill */
+    .status-bar {
+      display: flex;
+      justify-content: center;
+      padding: 8px 12px 2px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      transition: all 0.2s;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    /* Calendar Header */
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px 10px;
+    }
+    .nav-arrow {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .nav-arrow:active { background: #1e293b; }
+
+    .month-btn {
+      background: #131b2e;
+      border: 1px solid #1e293b;
+      color: #ffffff;
+      font-size: 19px;
+      font-weight: 800;
+      padding: 8px 22px;
+      border-radius: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: -0.3px;
+    }
+    .month-btn:active { transform: scale(0.97); }
+    .month-caret { font-size: 11px; color: #94a3b8; }
+
+    /* Weekdays */
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      padding: 0 8px 6px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .wd-sun { color: #f87171; }
+    .wd-sat { color: #60a5fa; }
+    .wd-mid { color: #94a3b8; }
+
+    /* Calendar Grid */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      padding: 0 8px 16px;
+    }
+    .day-cell {
+      position: relative;
+      min-height: 92px;
+      background: #0f1626;
+      border: 1px solid #1a2338;
+      border-radius: 10px;
+      padding: 4px 3px 4px;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.08s;
+    }
+    .day-cell:active { transform: scale(0.97); }
+    .day-cell.empty {
+      background: rgba(15, 22, 38, 0.35);
+      border-color: transparent;
+      cursor: default;
+    }
+    .day-cell.today {
+      border: 2px solid #3b82f6;
+      background: rgba(30, 58, 138, 0.16);
+    }
+
+    .cell-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 2px;
+      margin-bottom: 3px;
+    }
+    .day-num {
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 2px 1px;
+      color: #cbd5e1;
+    }
+    .day-num.sun { color: #f87171; }
+    .day-num.sat { color: #60a5fa; }
+    .day-num.today-circle {
+      background: #3b82f6;
+      color: #ffffff !important;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      padding: 0;
+    }
+
+    .shift-badge {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 5px;
+      line-height: 1.1;
+      text-align: center;
+      white-space: pre-line;
+      flex-shrink: 0;
+    }
+    .b-ju { background: #ea580c; color: #fff; }
+    .b-ya { background: #4f46e5; color: #fff; }
+    .b-bi { background: #475569; color: #e2e8f0; }
+    .b-hyu { background: #e11d48; color: #fff; }
+    .b-judae { background: #9a3412; color: #fed7aa; border: 1px solid #ea580c; font-size: 8px; padding: 1.5px 3px; }
+    .b-yadae { background: #6b21a8; color: #f3e8ff; border: 1px solid #a855f7; font-size: 8px; padding: 1.5px 3px; }
+
+    .mini-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      margin-bottom: 2px;
+    }
+    .mini-tag {
+      font-size: 7.5px;
+      font-weight: 700;
+      padding: 1px 3px;
+      border-radius: 4px;
+      line-height: 1.15;
+    }
+    .tag-supp { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+    .tag-extra { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .tag-pvac { background: rgba(59, 130, 246, 0.25); color: #93c5fd; }
+
+    .memo-list {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .memo-list.with-fullvac {
+      margin-bottom: 14px;
+    }
+    .memo-chip {
+      font-size: 7.5px;
+      font-weight: 700;
+      line-height: 1.15;
+      padding: 1.5px 3px;
+      border-radius: 3px;
+      color: #0f172a;
+      word-break: break-all;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .mc-yellow { background: #fef9c3; }
+    .mc-pink { background: #fce7f3; }
+    .mc-mint { background: #d1fae5; }
+    .mc-gray { background: #e2e8f0; }
+
+    .fullvac-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 7px;
+      font-weight: 800;
+      text-align: center;
+      padding: 2px 0;
+      line-height: 1;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      flex-shrink: 0;
+      background: #0d1323;
+      border-top: 1px solid #1e293b;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      color: #64748b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 0;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 10px;
+    }
+    .nav-item.active {
+      color: #818cf8;
+    }
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    /* Generic Section / Cards */
+    .page-pad {
+      padding: 16px 14px 28px;
+    }
+    .page-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card {
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .card-subtitle {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #94a3b8;
+      margin: 0 0 12px;
+    }
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+    }
+    .field-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+    .dark-input {
+      background: #050811;
+      border: 1px solid #1e293b;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 9px 12px;
+      text-align: right;
+      font-weight: 700;
+      width: 130px;
+      outline: none;
+    }
+    .dark-input:focus { border-color: #6366f1; }
+    .dark-select {
+      background: #050811;
+      border: 1px solid #1e293b;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-weight: 700;
+      outline: none;
+      text-align: right;
+    }
+
+    /* Vacation Total Card */
+    .vac-total-card {
+      background: linear-gradient(135deg, #451a1a 0%, #2b1318 100%);
+      border: 1px solid #7f2d2d;
+      border-radius: 18px;
+      padding: 22px 16px;
+      text-align: center;
+      margin-top: 6px;
+    }
+    .vac-total-label {
+      font-size: 12.5px;
+      color: #fca5a5;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .vac-total-val {
+      font-size: 34px;
+      font-weight: 900;
+      color: #f97316;
+      letter-spacing: -0.5px;
+    }
+
+    /* Salary Table */
+    .sal-card {
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .sal-head {
+      padding: 14px 16px;
+      background: #161f33;
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      border-bottom: 1px solid #1e293b;
+    }
+    .sal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+      font-size: 13px;
+    }
+    .sal-row-label { color: #cbd5e1; font-weight: 500; }
+    .sal-row-right { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+    .sal-hours { color: #94a3b8; font-size: 12.5px; min-width: 38px; text-align: right; }
+    .sal-amt { color: #ffffff; font-weight: 700; min-width: 78px; text-align: right; }
+    .sal-sum-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: rgba(99, 102, 241, 0.14);
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .sal-grand-card {
+      background: linear-gradient(135deg, #1e2a5e 0%, #171d42 100%);
+      border: 1px solid #3730a3;
+      border-radius: 18px;
+      padding: 22px 16px;
+      text-align: center;
+    }
+    .sal-grand-label { font-size: 12.5px; color: #c7d2fe; font-weight: 600; margin-bottom: 6px; }
+    .sal-grand-val { font-size: 32px; font-weight: 900; color: #ffffff; letter-spacing: -0.5px; }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s, transform 0.08s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: #5b5bf6; color: #fff; width: 100%; }
+    .btn-sub { background: #1e293b; color: #e2e8f0; width: 100%; }
+    .btn-emerald { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); width: 100%; }
+    .btn-indigo-soft { background: rgba(99, 102, 241, 0.16); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.35); width: 100%; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(3px);
+      z-index: 100;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 10px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      background: #111827;
+      border: 1px solid #263248;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    }
+    .modal-head {
+      padding: 14px 16px;
+      background: #161f33;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title { font-size: 16px; font-weight: 800; color: #ffffff; }
+    .modal-close {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .shift-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .shift-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .shift-opt {
+      padding: 11px 4px;
+      border-radius: 11px;
+      border: 1px solid #263248;
+      background: #070b14;
+      color: #cbd5e1;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .shift-opt.selected {
+      background: #5b5bf6;
+      border-color: #818cf8;
+      color: #ffffff;
+    }
+
+    .toggle-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #1e293b;
+      background: #0b1120;
+      cursor: pointer;
+    }
+    .toggle-box.supp-box {
+      background: rgba(6, 78, 59, 0.25);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .toggle-box.vac-box {
+      background: rgba(30, 58, 138, 0.25);
+      border-color: rgba(59, 130, 246, 0.35);
+    }
+    .toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .toggle-left input[type="checkbox"], .radio-row input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #6366f1;
+    }
+
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 4px 2px;
+    }
+    .radio-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .radio-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Multi-color memo editor */
+    .memo-item-card {
+      background: #070b14;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .memo-textarea {
+      width: 100%;
+      background: #0d1323;
+      border: 1px solid #263248;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 8px 10px;
+      resize: none;
+      outline: none;
+    }
+    .memo-textarea:focus { border-color: #6366f1; }
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .swatches {
+      display: flex;
+      gap: 10px;
+    }
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px #6366f1;
+    }
+
+    /* Holiday List */
+    .hol-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #070b14;
+      border: 1px solid #1e293b;
+      border-radius: 11px;
+      padding: 11px 14px;
+      margin-bottom: 8px;
+    }
+    .hol-date { color: #f87171; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .hol-del {
+      background: none;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      padding: 4px;
+      font-size: 16px;
+    }
+
+    /* Year/Month Picker */
+    .ym-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .ym-btn {
+      padding: 12px 0;
+      border-radius: 11px;
+      border: 1px solid #263248;
+      background: #070b14;
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ym-btn.active {
+      background: #5b5bf6;
+      border-color: #818cf8;
+      color: #ffffff;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #022c22;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 9px 18px;
+      border-radius: 999px;
+      z-index: 999;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">저장되었습니다</div>
+  <div class="app-shell">
+    <div id="mainScroll" class="main-scroll"></div>
+    <nav class="bottom-nav" id="bottomNav"></nav>
+  </div>
+  <div id="modalRoot"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 영구 저장소 & 초기 기본값 (오프라인 0ms 즉시 로딩)
+    // =========================================================================
+    const STORAGE_KEY = 'kaeri_guard_pwa_permanent_v1';
+
+    const DEFAULT_HOLIDAYS = [
+      '2026-01-01', '2026-02-16', '2026-02-17', '2026-02-18',
+      '2026-03-02', '2026-05-01', '2026-05-05', '2026-05-25',
+      '2026-06-03', '2026-06-06', '2026-08-15', '2026-08-17',
+      '2026-09-24', '2026-09-25', '2026-09-26', '2026-10-03',
+      '2026-10-05', '2026-10-09', '2026-12-25',
+      '2027-01-01', '2027-02-06', '2027-02-07', '2027-02-08',
+      '2027-02-09', '2027-03-01', '2027-05-01', '2027-05-05',
+      '2027-05-13', '2027-08-16', '2027-09-14', '2027-09-15',
+      '2027-09-16', '2027-10-04', '2027-10-09', '2027-10-11',
+      '2027-12-25'
+    ];
+
+    const SEED_NOV_2026 = {
+      '2026-11-01': { type: '휴' },
+      '2026-11-02': { type: '주', memos: [{ text: '정문8-13/하나로13-17', color: 'yellow' }] },
+      '2026-11-03': { type: '야', memos: [{ text: '통방7-8', color: 'yellow' }] },
+      '2026-11-04': { type: '비', memos: [{ text: '피부과8/10 10:30/엄마생일', color: 'pink' }] },
+      '2026-11-05': { type: '휴', memos: [{ text: '치팅', color: 'pink' }] },
+      '2026-11-06': { type: '주', memos: [{ text: '통방15-17', color: 'yellow' }] },
+      '2026-11-07': { type: '야' },
+      '2026-11-08': { type: '비', memos: [{ text: '치팅', color: 'pink' }] },
+      '2026-11-09': { type: '휴', partialVacationHours: 1, memos: [{ text: '오후보충5시간', color: 'yellow' }] },
+      '2026-11-10': { type: '주', memos: [{ text: '공모주환불', color: 'yellow' }] },
+      '2026-11-11': { type: '야', memos: [{ text: '화물7-8', color: 'yellow' }] },
+      '2026-11-12': { type: '비', memos: [{ text: '마트/가슴어깨삼두', color: 'pink' }] },
+      '2026-11-13': { type: '휴', memos: [{ text: '하체', color: 'pink' }] },
+      '2026-11-14': { type: '주', memos: [{ text: '통방8-10/정문13-14/기타대15-17', color: 'yellow' }] },
+      '2026-11-15': { type: '야' },
+      '2026-11-16': { type: '비', memos: [{ text: '치팅', color: 'pink' }] },
+      '2026-11-17': { type: '휴', memos: [{ text: '오전보충/한투상장/등이두', color: 'yellow' }] },
+      '2026-11-18': { type: '주', memos: [{ text: '회식', color: 'yellow' }] },
+      '2026-11-19': { type: '야', memos: [{ text: '통방17-19', color: 'yellow' }] },
+      '2026-11-20': { type: '비', memos: [{ text: '월급/마트', color: 'pink' }] },
+      '2026-11-21': { type: '휴', memos: [{ text: '하체/치팅', color: 'pink' }] },
+      '2026-11-22': { type: '주', memos: [{ text: '통방15-17', color: 'yellow' }] },
+      '2026-11-23': { type: '야', memos: [{ text: '통방7-8', color: 'yellow' }] },
+      '2026-11-24': { type: '비', memos: [{ text: '미용실11/마트', color: 'pink' }] },
+      '2026-11-25': { type: '휴', memos: [{ text: '치팅', color: 'pink' }] },
+      '2026-11-26': { type: '주', memos: [{ text: '정문', color: 'yellow' }] },
+      '2026-11-27': { type: '야', memos: [{ text: '통방7-8', color: 'yellow' }] },
+      '2026-11-28': { type: '비', memos: [{ text: '가슴,어깨,삼두', color: 'pink' }] },
+      '2026-11-29': { type: '주간대직' },
+      '2026-11-30': { type: '주' }
+    };
+
+    function createDefaultState() {
+      return {
+        shifts: JSON.parse(JSON.stringify(SEED_NOV_2026)),
+        baseSalary: 2898915,
+        dangerAllowance: 0,
+        familyAllowance: 0,
+        vacation: {
+          annualTotal: 9.25,
+          annualUsed: 9.25,
+          minusTotal: 10,
+          minusUsed: 4.125
+        },
+        holidays: [...DEFAULT_HOLIDAYS]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const def = createDefaultState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
+          return def;
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          shifts: parsed.shifts || {},
+          baseSalary: typeof parsed.baseSalary === 'number' ? parsed.baseSalary : 2898915,
+          dangerAllowance: Number(parsed.dangerAllowance) || 0,
+          familyAllowance: Number(parsed.familyAllowance) || 0,
+          vacation: {
+            annualTotal: Number(parsed.vacation?.annualTotal ?? 9.25),
+            annualUsed: Number(parsed.vacation?.annualUsed ?? 9.25),
+            minusTotal: Number(parsed.vacation?.minusTotal ?? 10),
+            minusUsed: Number(parsed.vacation?.minusUsed ?? 4.125)
+          },
+          holidays: Array.isArray(parsed.holidays) ? parsed.holidays : [...DEFAULT_HOLIDAYS]
+        };
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    let state = loadState();
+    const now = new Date();
+    let activeTab = 'calendar';
+    let currentYear = now.getFullYear();
+    let currentMonth = now.getMonth(); // 0~11
+    let pickerYear = currentYear;
+
+    // Modal state
+    let modalType = null; // 'date' | 'ym' | 'restore'
+    let selectedDate = null;
+    let draft = null;
+
+    function saveState(showFeedback = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (showFeedback) showToast('기기 저장 완료');
+      } catch (e) {
+        alert('저장 공간이 부족합니다. 설정에서 백업해 주세요.');
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    // =========================================================================
+    // 2. 날짜 & 급여 계산 유틸 (엑셀 기준표 100% 일치)
+    // =========================================================================
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function formatDateStr(y, mIdx, d) { return `${y}-${pad2(mIdx + 1)}-${pad2(d)}`; }
+    function getNextDateStr(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const next = new Date(y, m - 1, d + 1);
+      return formatDateStr(next.getFullYear(), next.getMonth(), next.getDate());
+    }
+    function getTodayStr() {
+      const t = new Date();
+      return formatDateStr(t.getFullYear(), t.getMonth(), t.getDate());
+    }
+
+    // 일요일 제외! 오직 설정 탭의 지정 공휴일만 휴일 수당 인정
+    function isPublicHoliday(dateStr) {
+      return state.holidays.includes(dateStr);
+    }
+
+    function normalizeMemos(entry) {
+      if (!entry) return [];
+      if (Array.isArray(entry.memos)) {
+        return entry.memos.filter(m => m && m.text && m.text.trim());
+      }
+      if (entry.memo && entry.memo.trim()) {
+        return [{ text: entry.memo.trim(), color: entry.memoColor || 'yellow' }];
+      }
+      return [];
+    }
+
+    function calculateSalary(year, monthIdx) {
+      const h = {
+        overtime: 0,
+        night: 0,
+        overtimeNight: 0,
+        holiday: 0,
+        holidayOvertime: 0,
+        holidayNight: 0,
+        holidayOvertimeNight: 0,
+        shooting: 0,
+        training: 0
+      };
+
+      const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = formatDateStr(year, monthIdx, day);
+        const entry = state.shifts[dateStr];
+        if (!entry) continue;
+
+        const todayHol = isPublicHoliday(dateStr);
+        const tmrwHol = isPublicHoliday(getNextDateStr(dateStr));
+
+        if (!entry.fullVacation) {
+          if (entry.type === '야') {
+            if (!todayHol && !tmrwHol) {
+              h.overtime += 2;
+              h.night += 4.5;
+              h.overtimeNight += 3.5;
+            } else if (todayHol && !tmrwHol) {
+              h.overtime += 2;
+              h.night += 2.5;
+              h.overtimeNight += 3.5;
+              h.holiday += 3.5;
+              h.holidayNight += 2;
+            } else if (!todayHol && tmrwHol) {
+              h.night += 2;
+              h.holidayOvertime += 2;
+              h.holidayNight += 2.5;
+              h.holidayOvertimeNight += 3.5;
+            } else {
+              h.holiday += 3.5;
+              h.holidayOvertime += 2;
+              h.holidayNight += 4.5;
+              h.holidayOvertimeNight += 3.5;
+            }
+          } else if (entry.type === '야간대직') {
+            h.holiday += 3.5;
+            h.holidayOvertime += 2;
+            h.holidayNight += 4.5;
+            h.holidayOvertimeNight += 3.5;
+          } else if ((entry.type === '주' && todayHol) || entry.type === '주간대직') {
+            h.holiday += 8;
+          }
+        }
+
+        if (entry.supplementWork) {
+          h.holiday += Number(entry.supplementHours) || 8;
+        }
+        if (entry.extraType === 'shooting') {
+          h.shooting += Number(entry.extraHours) || 4;
+        } else if (entry.extraType === 'training') {
+          h.training += Number(entry.extraHours) || 4;
+        }
+      }
+
+      const hourly = state.baseSalary / 209;
+      const rows = [
+        { label: '평일/토요일 연장근로', hours: h.overtime, mult: 1.5 },
+        { label: '평일/토요일 야간근로', hours: h.night, mult: 0.5 },
+        { label: '평일/토요일 연장야간근로', hours: h.overtimeNight, mult: 2.0 },
+        { label: '휴일근로 (주간/대직/보충)', hours: h.holiday, mult: 1.5 },
+        { label: '휴일연장근로', hours: h.holidayOvertime, mult: 2.0 },
+        { label: '휴일야간근로', hours: h.holidayNight, mult: 2.0 },
+        { label: '휴일연장야간근로', hours: h.holidayOvertimeNight, mult: 2.5 },
+        { label: '사격수당 (1.5배)', hours: h.shooting, mult: 1.5 },
+        { label: '교육수당 (1.5배)', hours: h.training, mult: 1.5 }
+      ].map(r => ({
+        ...r,
+        amount: Math.floor(hourly * r.hours * r.mult)
+      }));
+
+      const totalAllowance = rows.reduce((acc, r) => acc + r.amount, 0);
+      const grandTotal = state.baseSalary + state.dangerAllowance + state.familyAllowance + totalAllowance;
+      return { rows, totalAllowance, grandTotal };
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 3. 렌더링: 하단 네비게이션
+    // =========================================================================
+    function renderNav() {
+      const items = [
+        {
+          id: 'calendar', label: '달력',
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'
+        },
+        {
+          id: 'vacation', label: '휴가',
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>'
+        },
+        {
+          id: 'salary', label: '급여',
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>'
+        },
+        {
+          id: 'settings', label: '설정',
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+        }
+      ];
+
+      document.getElementById('bottomNav').innerHTML = items.map(it => `
+        <button class="nav-item ${activeTab === it.id ? 'active' : ''}" onclick="switchTab('${it.id}')">
+          ${it.svg}
+          <span>${it.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      renderApp();
+      document.getElementById('mainScroll').scrollTop = 0;
+    }
+
+    // =========================================================================
+    // 4. 렌더링: 각 탭 화면
+    // =========================================================================
+    function renderCalendarTab() {
+      const todayStr = getTodayStr();
+      const firstDow = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+      let cellsHtml = '';
+      for (let i = 0; i < firstDow; i++) {
+        cellsHtml += '<div class="day-cell empty"></div>';
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = formatDateStr(currentYear, currentMonth, d);
+        const entry = state.shifts[dateStr] || {};
+        const dow = new Date(currentYear, currentMonth, d).getDay();
+        const isHol = isPublicHoliday(dateStr);
+        const isToday = dateStr === todayStr;
+
+        let numClass = 'day-num';
+        if (isToday) numClass += ' today-circle';
+        else if (dow === 0 || isHol) numClass += ' sun';
+        else if (dow === 6) numClass += ' sat';
+
+        let badgeHtml = '';
+        if (entry.type) {
+          const map = {
+            '주': ['b-ju', '주'],
+            '야': ['b-ya', '야'],
+            '비': ['b-bi', '비'],
+            '휴': ['b-hyu', '휴'],
+            '주간대직': ['b-judae', '주간\n대직'],
+            '야간대직': ['b-yadae', '야간\n대직']
+          };
+          const [cls, txt] = map[entry.type] || ['', entry.type];
+          badgeHtml = `<span class="shift-badge ${cls}">${txt}</span>`;
+        }
+
+        let tagsHtml = '';
+        if (entry.supplementWork) {
+          tagsHtml += `<span class="mini-tag tag-supp">🏢보충${entry.supplementHours || 8}h</span>`;
+        }
+        if (entry.extraType === 'shooting') {
+          tagsHtml += `<span class="mini-tag tag-extra">🔫사격${entry.extraHours || 4}h</span>`;
+        } else if (entry.extraType === 'training') {
+          tagsHtml += `<span class="mini-tag tag-extra">📚교육${entry.extraHours || 4}h</span>`;
+        }
+        if (entry.partialVacationHours > 0) {
+          tagsHtml += `<span class="mini-tag tag-pvac">⌛${entry.partialVacationHours}h</span>`;
+        }
+
+        const memos = normalizeMemos(entry);
+        const memosHtml = memos.length ? `
+          <div class="memo-list ${entry.fullVacation ? 'with-fullvac' : ''}">
+            ${memos.map(m => `<div class="memo-chip mc-${m.color || 'yellow'}">${escapeHtml(m.text)}</div>`).join('')}
+          </div>
+        ` : '';
+
+        const fullVacHtml = entry.fullVacation ? `<div class="fullvac-bar">🌴 종일휴가</div>` : '';
+
+        cellsHtml += `
+          <div class="day-cell ${isToday ? 'today' : ''}" onclick="openDateModal('${dateStr}')">
+            <div class="cell-top">
+              <span class="${numClass}">${d}</span>
+              ${badgeHtml}
+            </div>
+            ${tagsHtml ? `<div class="mini-tags">${tagsHtml}</div>` : ''}
+            ${memosHtml}
+            ${fullVacHtml}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="status-bar">
+          <div class="status-pill"><span class="status-dot"></span>기기 영구 저장됨 (0초 로딩)</div>
+        </div>
+        <div class="cal-header">
+          <button class="nav-arrow" onclick="changeMonth(-1)">‹</button>
+          <button class="month-btn" onclick="openYmModal()">
+            <span>${currentYear}년 ${currentMonth + 1}월</span>
+            <span class="month-caret">▼</span>
+          </button>
+          <button class="nav-arrow" onclick="changeMonth(1)">›</button>
+        </div>
+        <div class="weekdays">
+          <div class="wd-sun">일</div>
+          <div class="wd-mid">월</div>
+          <div class="wd-mid">화</div>
+          <div class="wd-mid">수</div>
+          <div class="wd-mid">목</div>
+          <div class="wd-mid">금</div>
+          <div class="wd-sat">토</div>
+        </div>
+        <div class="cal-grid">${cellsHtml}</div>
+      `;
+    }
+
+    function renderVacationTab() {
+      const v = state.vacation;
+      const totalRemain = Number(((v.annualTotal - v.annualUsed) + (v.minusTotal - v.minusUsed)).toFixed(3));
+      return `
+        <div class="page-pad">
+          <h2 class="page-title" style="color:#fb923c;">+ 휴가 100% 수동 관리</h2>
+
+          <div class="card">
+            <div class="card-subtitle">정기 연차</div>
+            <div class="field-row">
+              <span class="field-label">총 연차</span>
+              <input class="dark-input" type="number" step="any" inputmode="decimal"
+                value="${v.annualTotal}" onchange="updateVac('annualTotal', this.value)" />
+            </div>
+            <div class="field-row">
+              <span class="field-label">사용한 연차</span>
+              <input class="dark-input" type="number" step="any" inputmode="decimal"
+                value="${v.annualUsed}" onchange="updateVac('annualUsed', this.value)" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-subtitle">마이너스 연차</div>
+            <div class="field-row">
+              <span class="field-label">총 마이너스</span>
+              <input class="dark-input" type="number" step="any" inputmode="decimal"
+                value="${v.minusTotal}" onchange="updateVac('minusTotal', this.value)" />
+            </div>
+            <div class="field-row">
+              <span class="field-label">사용 마이너스</span>
+              <input class="dark-input" type="number" step="any" inputmode="decimal"
+                value="${v.minusUsed}" onchange="updateVac('minusUsed', this.value)" />
+            </div>
+          </div>
+
+          <div class="vac-total-card">
+            <div class="vac-total-label">최종 사용 가능 휴가 총합</div>
+            <div class="vac-total-val">${totalRemain} 개</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSalaryTab() {
+      const sal = calculateSalary(currentYear, currentMonth);
+      return `
+        <div class="page-pad">
+          <div class="page-title" style="color:#818cf8;">
+            <span>급여 명세서 (${currentYear}.${currentMonth + 1}월)</span>
+            <div style="display:flex; gap:6px;">
+              <button class="nav-arrow" style="width:32px;height:32px;background:#111827;" onclick="changeMonth(-1)">‹</button>
+              <button class="nav-arrow" style="width:32px;height:32px;background:#111827;" onclick="changeMonth(1)">›</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px 16px;">
+            <div class="field-row">
+              <span class="field-label">산정기준급여</span>
+              <input class="dark-input" type="number" inputmode="numeric"
+                value="${state.baseSalary}" onchange="updateBaseSalary(this.value)" />
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px 16px;">
+            <div class="field-row">
+              <span class="field-label">위험수당</span>
+              <select class="dark-select" onchange="updateDanger(this.value)">
+                <option value="0" ${state.dangerAllowance === 0 ? 'selected' : ''}>0 원</option>
+                <option value="180000" ${state.dangerAllowance === 180000 ? 'selected' : ''}>180,000 원</option>
+              </select>
+            </div>
+            <div class="field-row" style="border-top:1px solid #1e293b; margin-top:6px; padding-top:10px;">
+              <span class="field-label">가족수당</span>
+              <select class="dark-select" onchange="updateFamily(this.value)">
+                <option value="0" ${state.familyAllowance === 0 ? 'selected' : ''}>0 원</option>
+                <option value="40000" ${state.familyAllowance === 40000 ? 'selected' : ''}>40,000 원</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sal-card">
+            <div class="sal-head">초과근무 수당 내역 (실무 산식)</div>
+            ${sal.rows.map(r => `
+              <div class="sal-row">
+                <span class="sal-row-label">${r.label}</span>
+                <div class="sal-row-right">
+                  <span class="sal-hours">${r.hours}h</span>
+                  <span class="sal-amt">${r.amount.toLocaleString()}원</span>
+                </div>
+              </div>
+            `).join('')}
+            <div class="sal-sum-row">
+              <span style="color:#a5b4fc;">시간외수당 총합계</span>
+              <span style="color:#a5b4fc; font-size:16px;">${sal.totalAllowance.toLocaleString()}원</span>
+            </div>
+          </div>
+
+          <div class="sal-grand-card">
+            <div class="sal-grand-label">예상 총 급여액</div>
+            <div class="sal-grand-val">${sal.grandTotal.toLocaleString()} 원</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettingsTab() {
+      const sortedHols = [...state.holidays].sort();
+      return `
+        <div class="page-pad">
+          <h2 class="page-title">⚙️ 설정 및 휴일 관리</h2>
+
+          <div class="card">
+            <div class="card-subtitle">🛡️ 데이터 영구 백업 / 복원</div>
+            <p style="font-size:12px; color:#94a3b8; margin:0 0 12px; line-height:1.45;">
+              사파리 홈 화면 앱에 자동 영구 저장됩니다. 폰을 바꾸거나 안전하게 보관하려면 아래 버튼으로 백업해 두세요.
+            </p>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <button class="btn btn-emerald" onclick="copyBackupCode()">📋 백업 코드 복사 (메모장 보관용)</button>
+              <button class="btn btn-indigo-soft" onclick="openRestoreModal()">📥 백업 코드 붙여넣기 복원</button>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button class="btn btn-sub" onclick="downloadBackupFile()">💾 파일 저장</button>
+                <button class="btn btn-sub" onclick="document.getElementById('fileImport').click()">📂 파일 열기</button>
+                <input id="fileImport" type="file" accept=".json" style="display:none;" onchange="importBackupFile(event)" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-subtitle">지정 공휴일 추가 (일요일 제외 실무 기준)</div>
+            <div style="display:flex; gap:8px; margin-bottom:14px;">
+              <input id="newHolidayInput" type="date" class="dark-input" style="flex:1; width:auto; text-align:left;" />
+              <button class="btn btn-primary" style="width:76px; padding:10px;" onclick="addHoliday()">추가</button>
+            </div>
+            <div>
+              ${sortedHols.map(d => `
+                <div class="hol-item">
+                  <span class="hol-date">${d}</span>
+                  <button class="hol-del" onclick="removeHoliday('${d}')">🗑️</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      const main = document.getElementById('mainScroll');
+      if (activeTab === 'calendar') main.innerHTML = renderCalendarTab();
+      else if (activeTab === 'vacation') main.innerHTML = renderVacationTab();
+      else if (activeTab === 'salary') main.innerHTML = renderSalaryTab();
+      else if (activeTab === 'settings') main.innerHTML = renderSettingsTab();
+      renderNav();
+      renderModal();
+    }
+
+    // =========================================================================
+    // 5. 모달 렌더링 & 동작
+    // =========================================================================
+    function renderModal() {
+      const root = document.getElementById('modalRoot');
+      if (!modalType) { root.innerHTML = ''; return; }
+
+      if (modalType === 'ym') {
+        root.innerHTML = `
+          <div class="modal-backdrop" onclick="closeModal()">
+            <div class="modal-box" onclick="event.stopPropagation()">
+              <div class="modal-head">
+                <span class="modal-title">연/월 빠른 이동</span>
+                <button class="modal-close" onclick="closeModal()">×</button>
+              </div>
+              <div class="modal-body">
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:0 8px;">
+                  <button class="nav-arrow" onclick="pickerYear--; renderModal()">‹</button>
+                  <span style="font-size:18px; font-weight:800;">${pickerYear}년</span>
+                  <button class="nav-arrow" onclick="pickerYear++; renderModal()">›</button>
+                </div>
+                <div class="ym-grid">
+                  ${Array.from({length: 12}, (_, i) => `
+                    <button class="ym-btn ${pickerYear === currentYear && i === currentMonth ? 'active' : ''}"
+                      onclick="selectYearMonth(${pickerYear}, ${i})">${i + 1}월</button>
+                  `).join('')}
+                </div>
+                <button class="btn btn-sub" onclick="goToday()">오늘로 이동</button>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (modalType === 'restore') {
+        root.innerHTML = `
+          <div class="modal-backdrop" onclick="closeModal()">
+            <div class="modal-box" onclick="event.stopPropagation()">
+              <div class="modal-head">
+                <span class="modal-title">백업 코드 복원</span>
+                <button class="modal-close" onclick="closeModal()">×</button>
+              </div>
+              <div class="modal-body">
+                <p style="font-size:12.5px; color:#94a3b8; margin:0;">메모장에 복사해 둔 백업 코드를 아래 칸에 붙여넣고 복원 버튼을 누르세요.</p>
+                <textarea id="restoreTextarea" rows="5" class="memo-textarea" placeholder='{"shifts":...}'></textarea>
+                <button class="btn btn-primary" onclick="applyRestoreCode()">복원하기</button>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (modalType === 'date' && draft) {
+        const memos = draft.memos;
+        root.innerHTML = `
+          <div class="modal-backdrop" onclick="closeModal()">
+            <div class="modal-box" onclick="event.stopPropagation()">
+              <div class="modal-head">
+                <span class="modal-title">${selectedDate} 근무 설정</span>
+                <button class="modal-close" onclick="closeModal()">×</button>
+              </div>
+              <div class="modal-body">
+                <div class="shift-grid-4">
+                  ${['주','야','비','휴'].map(t => `
+                    <button class="shift-opt ${draft.type === t ? 'selected' : ''}" onclick="setDraftType('${t}')">${t}</button>
+                  `).join('')}
+                </div>
+                <div class="shift-grid-3">
+                  <button class="shift-opt ${draft.type === '주간대직' ? 'selected' : ''}" onclick="setDraftType('주간대직')">주간대직</button>
+                  <button class="shift-opt ${draft.type === '야간대직' ? 'selected' : ''}" onclick="setDraftType('야간대직')">야간대직</button>
+                  <button class="shift-opt ${draft.type === '' ? 'selected' : ''}" onclick="setDraftType('')">비움</button>
+                </div>
+
+                <button class="btn btn-indigo-soft" onclick="autoFillOneYear()">
+                  🔄 선택한 날짜부터 '주야비휴' 1년치 자동채우기
+                </button>
+
+                <label class="toggle-box supp-box">
+                  <div class="toggle-left">
+                    <input type="checkbox" ${draft.supplementWork ? 'checked' : ''} onchange="draft.supplementWork = this.checked; renderModal();" />
+                    <span style="color:#6ee7b7;">🏢 휴무일 보충근무</span>
+                  </div>
+                  ${draft.supplementWork ? `
+                    <select class="dark-select" style="padding:5px 8px;" onclick="event.stopPropagation()" onchange="draft.supplementHours = Number(this.value)">
+                      ${[1,2,3,4,5,6,7,8].map(h => `<option value="${h}" ${draft.supplementHours === h ? 'selected' : ''}>${h}시간</option>`).join('')}
+                    </select>
+                  ` : ''}
+                </label>
+
+                <div class="radio-group">
+                  <label class="radio-row">
+                    <div class="radio-left">
+                      <input type="radio" name="extraType" ${draft.extraType === 'shooting' ? 'checked' : ''} onchange="draft.extraType='shooting'; renderModal();" />
+                      <span>🔫 사격</span>
+                    </div>
+                    ${draft.extraType === 'shooting' ? `
+                      <select class="dark-select" style="padding:4px 8px;" onchange="draft.extraHours = Number(this.value)">
+                        ${[1,2,3,4,5,6,7,8].map(h => `<option value="${h}" ${draft.extraHours === h ? 'selected' : ''}>${h}시간</option>`).join('')}
+                      </select>
+                    ` : ''}
+                  </label>
+                  <label class="radio-row">
+                    <div class="radio-left">
+                      <input type="radio" name="extraType" ${draft.extraType === 'training' ? 'checked' : ''} onchange="draft.extraType='training'; renderModal();" />
+                      <span>📚 교육</span>
+                    </div>
+                    ${draft.extraType === 'training' ? `
+                      <select class="dark-select" style="padding:4px 8px;" onchange="draft.extraHours = Number(this.value)">
+                        ${[1,2,3,4,5,6,7,8].map(h => `<option value="${h}" ${draft.extraHours === h ? 'selected' : ''}>${h}시간</option>`).join('')}
+                      </select>
+                    ` : ''}
+                  </label>
+                  <label class="radio-row">
+                    <div class="radio-left">
+                      <input type="radio" name="extraType" ${!draft.extraType ? 'checked' : ''} onchange="draft.extraType=''; renderModal();" />
+                      <span>없음</span>
+                    </div>
+                  </label>
+                </div>
+
+                <label class="toggle-box vac-box">
+                  <div class="toggle-left">
+                    <input type="checkbox" ${draft.fullVacation ? 'checked' : ''} onchange="draft.fullVacation = this.checked;" />
+                    <span style="color:#93c5fd;">종일 휴가 사용 (수당 0원)</span>
+                  </div>
+                </label>
+
+                <div class="toggle-box">
+                  <span style="font-size:13.5px; font-weight:700;">시간제 휴가 (기록용)</span>
+                  <select class="dark-select" style="padding:6px 10px;" onchange="draft.partialVacationHours = Number(this.value)">
+                    <option value="0" ${draft.partialVacationHours === 0 ? 'selected' : ''}>없음</option>
+                    ${[1,2,3,4,5,6,7].map(h => `<option value="${h}" ${draft.partialVacationHours === h ? 'selected' : ''}>${h}시간</option>`).join('')}
+                  </select>
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  ${memos.map((m, idx) => `
+                    <div class="memo-item-card">
+                      <textarea rows="2" class="memo-textarea" placeholder="메모 입력..."
+                        oninput="draft.memos[${idx}].text = this.value">${escapeHtml(m.text)}</textarea>
+                      <div class="swatch-row">
+                        <div class="swatches">
+                          ${[
+                            ['yellow', '#fef9c3'],
+                            ['pink', '#fce7f3'],
+                            ['mint', '#d1fae5'],
+                            ['gray', '#cbd5e1']
+                          ].map(([c, hex]) => `
+                            <button type="button" class="swatch ${m.color === c ? 'active' : ''}"
+                              style="background:${hex};"
+                              onclick="draft.memos[${idx}].color='${c}'; renderModal();"></button>
+                          `).join('')}
+                        </div>
+                        ${memos.length > 1 ? `<button type="button" class="hol-del" onclick="draft.memos.splice(${idx}, 1); renderModal();">삭제</button>` : ''}
+                      </div>
+                    </div>
+                  `).join('')}
+                  <button type="button" class="btn btn-sub" style="padding:9px; font-size:12.5px;"
+                    onclick="draft.memos.push({text:'', color:'pink'}); renderModal();">+ 메모 추가 (색상 구분)</button>
+                </div>
+
+                <button class="btn btn-primary" style="padding:14px; font-size:15px;" onclick="saveDateModal()">저장하기</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 6. 액션 핸들러
+    // =========================================================================
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      else if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      renderApp();
+    }
+
+    function openYmModal() {
+      pickerYear = currentYear;
+      modalType = 'ym';
+      renderModal();
+    }
+
+    function selectYearMonth(y, m) {
+      currentYear = y;
+      currentMonth = m;
+      closeModal();
+      renderApp();
+    }
+
+    function goToday() {
+      const t = new Date();
+      currentYear = t.getFullYear();
+      currentMonth = t.getMonth();
+      closeModal();
+      renderApp();
+    }
+
+    function openDateModal(dateStr) {
+      selectedDate = dateStr;
+      const ex = state.shifts[dateStr] || {};
+      const exMemos = normalizeMemos(ex);
+      draft = {
+        type: ex.type || '',
+        fullVacation: Boolean(ex.fullVacation),
+        partialVacationHours: Number(ex.partialVacationHours) || 0,
+        supplementWork: Boolean(ex.supplementWork),
+        supplementHours: Number(ex.supplementHours) || 8,
+        extraType: ex.extraType || '',
+        extraHours: Number(ex.extraHours) || 4,
+        memos: exMemos.length ? exMemos.map(m => ({ ...m })) : [{ text: '', color: 'yellow' }]
+      };
+      modalType = 'date';
+      renderModal();
+    }
+
+    function setDraftType(t) {
+      draft.type = t;
+      renderModal();
+    }
+
+    function saveDateModal() {
+      const cleanMemos = draft.memos
+        .map(m => ({ text: (m.text || '').trim(), color: m.color || 'yellow' }))
+        .filter(m => m.text.length > 0);
+
+      const isEmpty = !draft.type && !draft.fullVacation && !draft.partialVacationHours &&
+                      !draft.supplementWork && !draft.extraType && cleanMemos.length === 0;
+
+      if (isEmpty) {
+        delete state.shifts[selectedDate];
+      } else {
+        state.shifts[selectedDate] = {
+          type: draft.type,
+          fullVacation: draft.fullVacation,
+          partialVacationHours: draft.partialVacationHours,
+          supplementWork: draft.supplementWork,
+          supplementHours: draft.supplementHours,
+          extraType: draft.extraType,
+          extraHours: draft.extraHours,
+          memos: cleanMemos
+        };
+      }
+      saveState(true);
+      closeModal();
+      renderApp();
+    }
+
+    function autoFillOneYear() {
+      const cycle = ['주', '야', '비', '휴'];
+      const startIdx = cycle.indexOf(draft.type);
+      if (startIdx === -1) {
+        alert("먼저 '주', '야', '비', '휴' 중 하나를 선택한 뒤 눌러주세요.");
+        return;
+      }
+      const [y, m, d] = selectedDate.split('-').map(Number);
+      const baseDate = new Date(y, m - 1, d);
+      for (let i = 0; i < 365; i++) {
+        const dt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + i);
+        const dStr = formatDateStr(dt.getFullYear(), dt.getMonth(), dt.getDate());
+        const prev = state.shifts[dStr] || {};
+        state.shifts[dStr] = { ...prev, type: cycle[(startIdx + i) % 4] };
+      }
+      saveState(false);
+      showToast('1년치(365일) 자동채우기 완료');
+      closeModal();
+      renderApp();
+    }
+
+    function closeModal() {
+      modalType = null;
+      selectedDate = null;
+      draft = null;
+      renderModal();
+    }
+
+    function updateVac(key, val) {
+      state.vacation[key] = Number(val) || 0;
+      saveState(true);
+      renderApp();
+    }
+
+    function updateBaseSalary(val) {
+      state.baseSalary = Number(val) || 0;
+      saveState(true);
+      renderApp();
+    }
+
+    function updateDanger(val) {
+      state.dangerAllowance = Number(val) || 0;
+      saveState(true);
+      renderApp();
+    }
+
+    function updateFamily(val) {
+      state.familyAllowance = Number(val) || 0;
+      saveState(true);
+      renderApp();
+    }
+
+    function addHoliday() {
+      const inp = document.getElementById('newHolidayInput');
+      const val = inp.value;
+      if (!val) return;
+      if (!state.holidays.includes(val)) {
+        state.holidays.push(val);
+        saveState(true);
+        renderApp();
+      }
+    }
+
+    function removeHoliday(d) {
+      state.holidays = state.holidays.filter(x => x !== d);
+      saveState(true);
+      renderApp();
+    }
+
+    // 백업 & 복원
+    function copyBackupCode() {
+      const str = JSON.stringify(state);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(str).then(() => {
+          showToast('백업 코드 복사 완료! 메모장에 붙여넣으세요');
+        }).catch(() => fallbackCopy(str));
+      } else {
+        fallbackCopy(str);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('백업 코드 복사 완료!');
+    }
+
+    function openRestoreModal() {
+      modalType = 'restore';
+      renderModal();
+    }
+
+    function applyRestoreCode() {
+      const txt = document.getElementById('restoreTextarea').value.trim();
+      if (!txt) return;
+      try {
+        const parsed = JSON.parse(txt);
+        if (!parsed.shifts) throw new Error('invalid');
+        state = {
+          ...createDefaultState(),
+          ...parsed,
+          vacation: { ...createDefaultState().vacation, ...(parsed.vacation || {}) },
+          holidays: Array.isArray(parsed.holidays) ? parsed.holidays : [...DEFAULT_HOLIDAYS]
+        };
+        saveState(false);
+        closeModal();
+        renderApp();
+        showToast('데이터 복원 완료!');
+      } catch (e) {
+        alert('올바른 백업 코드가 아닙니다. 전체 코드를 그대로 붙여넣어 주세요.');
+      }
+    }
+
+    function downloadBackupFile() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kaeri_backup_${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('백업 파일 저장됨');
+    }
+
+    function importBackupFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.shifts) throw new Error('invalid');
+          state = {
+            ...createDefaultState(),
+            ...parsed,
+            vacation: { ...createDefaultState().vacation, ...(parsed.vacation || {}) },
+            holidays: Array.isArray(parsed.holidays) ? parsed.holidays : [...DEFAULT_HOLIDAYS]
+          };
+          saveState(false);
+          renderApp();
+          showToast('파일에서 복원 완료!');
+        } catch {
+          alert('올바른 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // 초기 실행
+    renderApp();
+  </script>
+</body>
+</html>
